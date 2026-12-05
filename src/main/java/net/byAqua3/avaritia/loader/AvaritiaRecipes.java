@@ -5,6 +5,7 @@ import net.byAqua3.avaritia.recipe.RecipeCompressor;
 import net.byAqua3.avaritia.recipe.RecipeExtremeCrafting;
 import net.byAqua3.avaritia.recipe.RecipeExtremeShaped;
 import net.byAqua3.avaritia.recipe.RecipeExtremeShapeless;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -43,5 +44,8 @@ public class AvaritiaRecipes {
 			new RecipeSerializer<>(RecipeCompressor.CODEC, RecipeCompressor.STREAM_CODEC));
 
 	public static void registerRecipes() {
+		RecipeSynchronization.synchronizeRecipeSerializer(EXTREME_SHAPED_RECIPE);
+		RecipeSynchronization.synchronizeRecipeSerializer(EXTREME_SHAPELESS_RECIPE);
+		RecipeSynchronization.synchronizeRecipeSerializer(COMPRESSOR_RECIPE);
 	}
 }

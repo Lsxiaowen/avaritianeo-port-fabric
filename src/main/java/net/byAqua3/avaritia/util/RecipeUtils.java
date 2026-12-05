@@ -11,15 +11,16 @@ import net.byAqua3.avaritia.recipe.RecipeCompressor;
 import net.byAqua3.avaritia.recipe.RecipeExtremeCrafting;
 import net.byAqua3.avaritia.recipe.RecipeExtremeShaped;
 import net.byAqua3.avaritia.recipe.RecipeExtremeShapeless;
+import net.fabricmc.fabric.api.recipe.v1.FabricRecipeAccess;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
 
 public class RecipeUtils {
@@ -29,39 +30,11 @@ public class RecipeUtils {
 	}
 
 	private static Collection<RecipeHolder<?>> allRecipes(Level level) {
-		return allRecipes(recipeManagerOf(level));
-	}
-
-	/**
-	 * {@code Level#getServer()} is null on a client level, yet JEI lookups run on
-	 * the client thread. In single player the recipes live on the integrated
-	 * server, reachable via {@code Minecraft#getSingleplayerServer()}. That class
-	 * only exists on the client, and this class lives in the main source set, so
-	 * the lookup goes through reflection instead of a hard reference.
-	 */
-	private static RecipeManager recipeManagerOf(Level level) {
-		MinecraftServer server = level.getServer();
-		if (server == null) {
-			server = singleplayerServer();
+		RecipeAccess access = level.recipeAccess();
+		if (access instanceof RecipeManager manager) {
+			return allRecipes(manager);
 		}
-		if (server == null) {
-			throw new IllegalStateException("No server available to read recipes from");
-		}
-		return server.getRecipeManager();
-	}
-
-	private static MinecraftServer singleplayerServer() {
-		try {
-			Class<?> minecraftClass = Class.forName("net.minecraft.client.Minecraft");
-			Object minecraft = minecraftClass.getMethod("getInstance").invoke(null);
-			if (minecraft == null) {
-				return null;
-			}
-			Object server = minecraftClass.getMethod("getSingleplayerServer").invoke(minecraft);
-			return server instanceof MinecraftServer minecraftServer ? minecraftServer : null;
-		} catch (ReflectiveOperationException | LinkageError e) {
-			return null;
-		}
+		return ((FabricRecipeAccess) access).getSynchronizedRecipes().recipes();
 	}
 
 	public static List<RecipeExtremeCrafting> getExtremeCraftingRecipes(Collection<RecipeHolder<?>> recipes) {

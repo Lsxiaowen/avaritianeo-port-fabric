@@ -21,17 +21,21 @@ import net.byAqua3.avaritia.item.ItemNeutroniumIngot;
 import net.byAqua3.avaritia.item.ItemRecordFragment;
 import net.byAqua3.avaritia.item.ItemSingularity;
 import net.byAqua3.avaritia.item.ItemSkullFireSword;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.component.Consumables;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.util.Unit;
@@ -145,9 +149,15 @@ public class AvaritiaItems {
 			new Item.Properties().rarity(Rarity.EPIC));
 
 	public static final Item ULTIMATE_STEW = register(key("ultimate_stew"), Item::new,
-			new Item.Properties().food(new FoodProperties(20, 20.0F, true)));
+			foodWithEffect(MobEffects.REGENERATION));
 	public static final Item COSMIC_MEATBALLS = register(key("cosmic_meatballs"), Item::new,
-			new Item.Properties().food(new FoodProperties(20, 20.0F, true)));
+			foodWithEffect(MobEffects.STRENGTH));
+
+	private static Item.Properties foodWithEffect(Holder<MobEffect> effect) {
+		return new Item.Properties().food(new FoodProperties(20, 20.0F, true), Consumables.defaultFood()
+				.onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(effect, 5 * 60 * 20, 1)))
+				.build());
+	}
 
 	public static void registerItems() {
 	}

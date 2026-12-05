@@ -21,12 +21,12 @@ Linux/macOS 使用 `./gradlew`，必要时先执行 `chmod +x gradlew`。普通�
 
 产物：
 
-- `build/libs/avaritianeo-port-fabric-1.0.0-rc.3.jar`：正式模组。
-- `build/libs/avaritianeo-port-fabric-1.0.0-rc.3-sources.jar`：源码附件，不可放进 mods。
-- `build/distributions/avaritianeo-port-fabric-1.0.0-rc.3-github-source.zip`：可独立构建的 GitHub 源码上传包。
+- `build/libs/avaritianeo-port-fabric-1.0.0-rc.5.jar`：正式模组。
+- `build/libs/avaritianeo-port-fabric-1.0.0-rc.5-sources.jar`：源码附件，不可放进 mods。
+- `build/distributions/avaritianeo-port-fabric-1.0.0-rc.5-github-source.zip`：可独立构建的 GitHub 源码上传包。
 - `build/distributions/SHA256SUMS.txt`：上述三个文件的 SHA-256。发布时将文件放在同一附件目录后校验。
 
-项目名及产物前缀为 `avaritianeo-port-fabric`，显示名称为 AvaritiaNeo Port (Fabric)。作者 `xiaowen`、版本 `1.0.0-rc.3`、模组 ID `avaritia`；包名、资源命名空间、存档标识保持不变。
+项目名及产物前缀为 `avaritianeo-port-fabric`，显示名称为 AvaritiaNeo Port (Fabric)。作者 `xiaowen`、版本 `1.0.0-rc.5`、模组 ID `avaritia`；包名、资源命名空间、存档标识保持不变。
 
 ## 外置回归测试
 
@@ -108,7 +108,7 @@ $mods = @("$tests/inputs/iris.jar", "$tests/inputs/sodium.jar") -join [IO.Path]:
 在主项目目录执行；若采用外置 build 输出，传入对应 `--build-dir` 和 `--jar`：
 
 ```powershell
-python ../avaritianeo-port-fabric-tests/tools/verify_render_parity.py --project . --original ../AvaritiaNeo-main --jar build/libs/avaritianeo-port-fabric-1.0.0-rc.3.jar
+python ../avaritianeo-port-fabric-tests/tools/verify_render_parity.py --project . --original ../AvaritiaNeo-main --jar build/libs/avaritianeo-port-fabric-1.0.0-rc.5.jar
 ```
 
 脚本核对 11 项 cosmic 模型、20 项 halo、15 项名称注册、上游纹理/动画/OBJ，以及 JAR 内资源与编译类，确保测试夹具未混入正式包。

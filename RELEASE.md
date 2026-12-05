@@ -12,7 +12,7 @@ GitHub 网页上传不会自动应用本地忽略规则，请勿直接拖入整�
 
 ## 发布前检查
 
-- [ ] `gradle.properties`、`Avaritia.VERSION` 与成品 `fabric.mod.json` 版本均为 `1.0.0-rc.3`。
+- [ ] `gradle.properties`、`Avaritia.VERSION` 与成品 `fabric.mod.json` 版本均为 `1.0.0-rc.5`。
 - [ ] 模组作者为 `xiaowen`，Aqua3 上游署名及 LICENSE 保留。
 - [ ] JDK 25 下 `clean build` 成功，渲染和客户端回归任务通过。
 - [ ] 在目标客户端复核安装和升级存档，升级前先备份。
@@ -21,18 +21,18 @@ GitHub 网页上传不会自动应用本地忽略规则，请勿直接拖入整�
 
 ## Release 设置
 
-- 标签建议：`v1.0.0-rc.3`。
-- 标题建议：`AvaritiaNeo Port (Fabric) — 1.0.0-rc.3`。
+- 标签建议：`v1.0.0-rc.5`。
+- 标题建议：`AvaritiaNeo Port (Fabric) — 1.0.0-rc.5`。
 - 勾选 **Set as a pre-release**，标明 RC 状态。
-- 主附件：`build/libs/avaritianeo-port-fabric-1.0.0-rc.3.jar`。
-- 可选附件：同目录 `avaritianeo-port-fabric-1.0.0-rc.3-sources.jar`。
-- 源码上传包：`build/distributions/avaritianeo-port-fabric-1.0.0-rc.3-github-source.zip`。
+- 主附件：`build/libs/avaritianeo-port-fabric-1.0.0-rc.5.jar`。
+- 可选附件：同目录 `avaritianeo-port-fabric-1.0.0-rc.5-sources.jar`。
+- 源码上传包：`build/distributions/avaritianeo-port-fabric-1.0.0-rc.5-github-source.zip`。
 - `./gradlew.bat clean releaseBundle` 同时生成 `build/distributions/SHA256SUMS.txt`；清单中的三个文件名按发布附件所在目录解析。
 - 不要上传测试 JAR、第三方模组/材质包、旧 renderfix 包或运行日志。
 
 ## 可用的发布说明
 
-### AvaritiaNeo Port (Fabric) — 1.0.0-rc.3
+### AvaritiaNeo Port (Fabric) — 1.0.0-rc.5
 
 移植作者：**xiaowen**。基于 **Aqua3 / AvaritiaNeo**，保留 MIT 许可及上游署名。
 

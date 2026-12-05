@@ -62,18 +62,10 @@ public class AvaritiaJEIPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
-		Minecraft mc = Minecraft.getInstance();
-		ClientLevel level = mc.level;
-		// JEI can ask for recipes before a world (and thus a server) exists.
-		if (level == null || mc.getSingleplayerServer() == null && mc.getConnection() == null) {
-			return;
-		}
-		try {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level != null) {
 			registration.addRecipes(EXTREME_CRAFTING, RecipeUtils.getExtremeCraftingRecipes(level));
 			registration.addRecipes(COMPRESSOR, RecipeUtils.getCompressorRecipes(level));
-		} catch (IllegalStateException noServer) {
-			// Recipes are unavailable this session; the categories still register.
-			return;
 		}
 		registration.addRecipes(COLLECTOR, RecipeUtils.getCollectorRecipes());
 	}
@@ -114,5 +106,4 @@ public class AvaritiaJEIPlugin implements IModPlugin {
 				List.of(new ItemStack(AvaritiaItems.MATTER_CLUSTER)));
 	}
 }
-
 
