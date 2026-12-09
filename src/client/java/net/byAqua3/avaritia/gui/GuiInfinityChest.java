@@ -25,6 +25,7 @@ public class GuiInfinityChest extends AbstractContainerScreen<MenuInfinityChest>
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+		super.extractBackground(graphics, mouseX, mouseY, partialTicks);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOCATION,
 				this.leftPos, this.topPos, 0.0F, 0.0F,
 				this.imageWidth, this.imageHeight, 512, 512);

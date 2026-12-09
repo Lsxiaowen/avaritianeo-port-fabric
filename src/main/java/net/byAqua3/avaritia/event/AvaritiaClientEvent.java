@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 public class AvaritiaClientEvent {
 
 	public static long lastTime = System.currentTimeMillis();
+	public static java.util.function.BooleanSupplier isShiftDown = () -> false;
 
 	private static final ChatFormatting[] rainbow = new ChatFormatting[] { ChatFormatting.RED, ChatFormatting.GOLD,
 			ChatFormatting.YELLOW, ChatFormatting.GREEN, ChatFormatting.AQUA, ChatFormatting.BLUE,
@@ -71,7 +72,8 @@ public class AvaritiaClientEvent {
 	private static Component replaceAttackDamage(Component component) {
 		MutableComponent result = component.plainCopy();
 		if (component.getContents() instanceof TranslatableContents translation
-				&& translation.getKey().startsWith("attribute.modifier.equals.")
+				&& (translation.getKey().startsWith("attribute.modifier.equals.")
+						|| translation.getKey().startsWith("attribute.modifier.plus."))
 				&& translation.getArgs().length >= 2
 				&& translation.getArgs()[1] instanceof Component attribute && isAttackDamage(attribute)) {
 			Object[] arguments = translation.getArgs().clone();

@@ -60,6 +60,10 @@ public final class EffectItemModel implements ItemModel {
 				|| (!cosmic && !AvaritiaClientConfig.INSTANCE.enabled(Option.ITEM_HALO)
 						&& !AvaritiaClientConfig.INSTANCE.enabled(Option.ITEM_PULSE))) {
 			base.update(state, stack, resolver, context, level, owner, seed);
+			if (stack.getItem() instanceof net.byAqua3.avaritia.item.ItemInfinitySingularity) {
+				state.setAnimated();
+				state.appendModelIdentityElement(AvaritiaShaders.time());
+			}
 			return;
 		}
 		Minecraft minecraft = Minecraft.getInstance();

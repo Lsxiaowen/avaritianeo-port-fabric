@@ -69,12 +69,15 @@ public class ItemInfinityShovel extends ShovelItem {
 						BlockPos rangePos = new BlockPos(Mth.floor(pos.getX() + x), Mth.floor(pos.getY() + y), Mth.floor(pos.getZ() + z));
 						BlockState rangeState = level.getBlockState(rangePos);
 						if (!rangeState.isAir() && rangeState.is(AvaritiaBlockTags.INFINITY_SHOVEL)) {
-							if (!level.isClientSide() && !player.isCreative()) {
-								List<ItemStack> blockDrops = Block.getDrops(rangeState, (ServerLevel) level, pos, null);
+							if (!player.isCreative()) {
+								List<ItemStack> blockDrops = Block.getDrops(rangeState, (ServerLevel) level, rangePos, null, player, stack);
 								if (!blockDrops.isEmpty()) {
 									drops.addAll(blockDrops);
 								} else {
-									drops.add(new ItemStack(rangeState.getBlock()));
+									ItemStack fallback = new ItemStack(rangeState.getBlock());
+									if (!fallback.isEmpty()) {
+										drops.add(fallback);
+									}
 								}
 							}
 							level.destroyBlock(rangePos, false);
@@ -82,10 +85,13 @@ public class ItemInfinityShovel extends ShovelItem {
 					}
 				}
 			}
-			if (!level.isClientSide() && !drops.isEmpty()) {
-				ItemEntity itemEntity = new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), ItemMatterCluster.makeCluster(drops));
-				itemEntity.setDefaultPickUpDelay();
-				level.addFreshEntity(itemEntity);
+			if (!drops.isEmpty()) {
+				ItemStack cluster = ItemMatterCluster.makeCluster(drops);
+				if (!cluster.isEmpty()) {
+					ItemEntity itemEntity = new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), cluster);
+					itemEntity.setDefaultPickUpDelay();
+					level.addFreshEntity(itemEntity);
+				}
 			}
 		}
 		return super.mineBlock(stack, level, state, pos, livingEntity);

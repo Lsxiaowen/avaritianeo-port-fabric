@@ -8,18 +8,16 @@ import net.byAqua3.avaritia.component.ClusterContainerContents;
 import net.byAqua3.avaritia.loader.AvaritiaBlocks;
 import net.byAqua3.avaritia.loader.AvaritiaDataComponents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
-
-
-
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class TileExtremeCraftingTable extends BlockEntity {
 
@@ -44,19 +42,25 @@ public class TileExtremeCraftingTable extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		ContainerHelper.loadAllItems(input, this.matrix.getItems());
-		ContainerHelper.loadAllItems(input, this.result.getItems());
+		var matrixChild = input.child("Matrix");
+		var resultChild = input.child("Result");
+		if (matrixChild.isPresent() || resultChild.isPresent()) {
+			matrixChild.ifPresent(matrixInput -> ContainerHelper.loadAllItems(matrixInput, this.matrix.getItems()));
+			resultChild.ifPresent(resultInput -> ContainerHelper.loadAllItems(resultInput, this.result.getItems()));
+		} else {
+			ContainerHelper.loadAllItems(input, this.matrix.getItems());
+		}
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
-		ContainerHelper.saveAllItems(output, this.matrix.getItems());
-		ContainerHelper.saveAllItems(output, this.result.getItems());
+		ContainerHelper.saveAllItems(output.child("Matrix"), this.matrix.getItems());
+		ContainerHelper.saveAllItems(output.child("Result"), this.result.getItems());
 	}
 
 	@Override
-	protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter componentInput) {
+	protected void applyImplicitComponents(DataComponentGetter componentInput) {
 		super.applyImplicitComponents(componentInput);
 
 		NonNullList<ItemStack> itemStacks = NonNullList.withSize(82, ItemStack.EMPTY);
@@ -81,4 +85,3 @@ public class TileExtremeCraftingTable extends BlockEntity {
 		builder.set(AvaritiaDataComponents.CLUSTER_CONTAINER, ClusterContainerContents.fromItems(itemStacks));
 	}
 }
-

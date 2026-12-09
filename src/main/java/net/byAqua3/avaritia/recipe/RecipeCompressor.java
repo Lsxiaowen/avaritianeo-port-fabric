@@ -15,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 public class RecipeCompressor implements RecipeExtremeCrafting {
@@ -61,20 +63,35 @@ public class RecipeCompressor implements RecipeExtremeCrafting {
 			return false;
 		}
 
-		for (Ingredient ingredient : this.ingredients) {
-			boolean matched = false;
-			for (int i = 0; i < remaining.size(); i++) {
-				if (ingredient.test(remaining.get(i))) {
-					remaining.remove(i);
-					matched = true;
-					break;
-				}
-			}
-			if (!matched) {
+		return matchBipartite(this.ingredients, remaining);
+	}
+
+	private static boolean matchBipartite(List<Ingredient> ingredients, List<ItemStack> stacks) {
+		int n = ingredients.size();
+		int[] matchedTo = new int[n];
+		java.util.Arrays.fill(matchedTo, -1);
+		for (int i = 0; i < n; i++) {
+			boolean[] visited = new boolean[n];
+			if (!augment(i, ingredients, stacks, matchedTo, visited)) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	private static boolean augment(int idx, List<Ingredient> ingredients, List<ItemStack> stacks,
+			int[] matchedTo, boolean[] visited) {
+		Ingredient ingredient = ingredients.get(idx);
+		for (int j = 0; j < stacks.size(); j++) {
+			if (!visited[j] && ingredient.test(stacks.get(j))) {
+				visited[j] = true;
+				if (matchedTo[j] == -1 || augment(matchedTo[j], ingredients, stacks, matchedTo, visited)) {
+					matchedTo[j] = idx;
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 
@@ -103,6 +120,10 @@ public class RecipeCompressor implements RecipeExtremeCrafting {
 		return list;
 	}
 
+	@Override
+	public RecipeType<? extends Recipe<CraftingInput>> getType() {
+		return AvaritiaRecipes.COMPRESSOR;
+	}
 
 	@Override
 	public RecipeSerializer<? extends RecipeCompressor> getSerializer() {

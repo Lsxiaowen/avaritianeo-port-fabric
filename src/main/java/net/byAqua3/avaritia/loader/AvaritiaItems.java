@@ -72,7 +72,7 @@ public class AvaritiaItems {
 	public static final Item INFINITY_HOE = registerEquipment(key("infinity_hoe"), ItemInfinityHoe::new,
 			new Item.Properties().rarity(COSMIC_RARITY).stacksTo(1).fireResistant().hoe(AvaritiaToolMaterials.INFINITY, 29.0F, 0.0F));
 	public static final Item INFINITY_BOW = registerEquipment(key("infinity_bow"), ItemInfinityBow::new,
-			new Item.Properties().rarity(COSMIC_RARITY).stacksTo(1).fireResistant());
+			new Item.Properties().rarity(COSMIC_RARITY).stacksTo(1).fireResistant().enchantable(1));
 	public static final Item INFINITY_HELMET = registerEquipment(key("infinity_helmet"),
 			p -> new ItemInfinityArmor(net.minecraft.world.entity.EquipmentSlot.HEAD, p),
 			infinityArmor(ArmorType.HELMET));

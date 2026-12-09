@@ -29,7 +29,10 @@
 	},
 	"mixins": [
 		"avaritia.mixins.json",
-		"avaritia.client.mixins.json"
+		{
+			"config": "avaritia.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"accessWidener": "avaritia.accesswidener",
 	"depends": {

@@ -1,11 +1,14 @@
 package net.byAqua3.avaritia.inventory.slot;
 
+import net.byAqua3.avaritia.recipe.RecipeExtremeCrafting;
+import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 
 /**
@@ -43,6 +46,11 @@ public class SlotExtremeResult extends ResultSlot {
 		int left = positioned.left();
 		int top = positioned.top();
 		int gridWidth = this.craftSlots.getWidth();
+		NonNullList<ItemStack> remainingItems = this.usedRecipe instanceof RecipeExtremeCrafting extreme
+				? extreme.getRemainingItems(input)
+				: (this.usedRecipe instanceof CraftingRecipe crafting
+						? crafting.getRemainingItems(input)
+						: CraftingRecipe.defaultCraftingReminder(input));
 
 		for (int row = 0; row < input.height(); row++) {
 			for (int col = 0; col < input.width(); col++) {
@@ -51,10 +59,21 @@ public class SlotExtremeResult extends ResultSlot {
 					continue;
 				}
 				ItemStack slotStack = this.craftSlots.getItem(slot);
+				ItemStack remainingStack = remainingItems.get(col + row * input.width());
 				if (!slotStack.isEmpty()) {
-					ItemStack consumed = slotStack.copy();
-					consumed.shrink(1);
-					this.craftSlots.setItem(slot, consumed.isEmpty() ? ItemStack.EMPTY : consumed);
+					this.craftSlots.removeItem(slot, 1);
+					slotStack = this.craftSlots.getItem(slot);
+				}
+
+				if (!remainingStack.isEmpty()) {
+					if (slotStack.isEmpty()) {
+						this.craftSlots.setItem(slot, remainingStack);
+					} else if (ItemStack.isSameItemSameComponents(slotStack, remainingStack)) {
+						remainingStack.grow(slotStack.getCount());
+						this.craftSlots.setItem(slot, remainingStack);
+					} else if (!player.getInventory().add(remainingStack)) {
+						player.drop(remainingStack, false);
+					}
 				}
 			}
 		}

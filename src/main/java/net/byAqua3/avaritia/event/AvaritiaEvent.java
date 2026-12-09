@@ -1,37 +1,50 @@
 package net.byAqua3.avaritia.event;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import net.byAqua3.avaritia.Avaritia;
 import net.byAqua3.avaritia.damage.DamageSourceInfinity;
 import net.byAqua3.avaritia.item.ItemInfinityAxe;
 import net.byAqua3.avaritia.item.ItemInfinityAxe.BlockSwapper;
 import net.byAqua3.avaritia.item.ItemInfinityHoe;
 import net.byAqua3.avaritia.item.ItemInfinityPickaxe;
 import net.byAqua3.avaritia.item.ItemInfinityShovel;
+import net.byAqua3.avaritia.item.ItemInfinitySword;
 import net.byAqua3.avaritia.item.ItemSkullFireSword;
 import net.byAqua3.avaritia.loader.AvaritiaConfigs;
 import net.byAqua3.avaritia.loader.AvaritiaDataComponents;
+import net.byAqua3.avaritia.loader.AvaritiaItemTags;
 import net.byAqua3.avaritia.loader.AvaritiaItems;
+import net.byAqua3.avaritia.loader.AvaritiaSingularities;
 import net.byAqua3.avaritia.loader.AvaritiaTriggers;
+import net.byAqua3.avaritia.network.PacketConfigSync;
+import net.byAqua3.avaritia.network.PacketSingularitySync;
+import net.byAqua3.avaritia.singularity.SingularityManager;
 import net.byAqua3.avaritia.util.ItemUtils;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -41,20 +54,65 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class AvaritiaEvent {
 
-	/** Players whose flight was granted by the infinity chestplate. */
+	/** Players whose flight permission was granted by the infinity chestplate. */
 	private static final Set<UUID> FLIGHT_GRANTED = new HashSet<>();
+
+	/** Players whose flying speed was boosted by the infinity chestplate. */
+	private static final Set<UUID> FLY_SPEED_MODIFIED = new HashSet<>();
 
 	/** Players whose step height was raised by the infinity boots. */
 	private static final Set<UUID> STEP_GRANTED = new HashSet<>();
 
 	private static final float DEFAULT_FLYING_SPEED = 0.05F;
+	private static final double DEFAULT_STEP_HEIGHT = 0.6D;
 
 	public static void registerEvents() {
+		ResourceLoader.get(PackType.SERVER_DATA)
+				.registerReloadListener(Avaritia.id("singularities"), new SingularityManager());
+
+		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> {
+			ServerPlayNetworking.send(player,
+					new PacketSingularitySync(List.copyOf(AvaritiaSingularities.getInstance().getSingularities())));
+			ServerPlayNetworking.send(player, PacketConfigSync.fromCurrent());
+		});
+
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			UUID uuid = handler.getPlayer().getUUID();
+			FLIGHT_GRANTED.remove(uuid);
+			FLY_SPEED_MODIFIED.remove(uuid);
+			STEP_GRANTED.remove(uuid);
+		});
+
 		ServerTickEvents.END_SERVER_TICK.register(AvaritiaEvent::onServerTick);
 
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			FLIGHT_GRANTED.clear();
+			FLY_SPEED_MODIFIED.clear();
 			STEP_GRANTED.clear();
+			ItemInfinityAxe.BlockSwappers.clear();
+		});
+
+		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+			if (entity instanceof ItemEntity itemEntity) {
+				ItemStack stack = itemEntity.getItem();
+				if (stack.is(AvaritiaItemTags.IMMORTAL)) {
+					itemEntity.setInvulnerable(true);
+				}
+				if (stack.is(AvaritiaItemTags.FAST_PICKUP) && itemEntity.hasPickUpDelay()) {
+					itemEntity.setPickUpDelay(8);
+				}
+			}
+		});
+
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+			if (level.isClientSide() || player.isSpectator()) {
+				return InteractionResult.PASS;
+			}
+			ItemStack stack = player.getItemInHand(hand);
+			if (stack.getItem() instanceof ItemInfinitySword) {
+				return ItemInfinitySword.onLeftClickEntity(stack, player, entity);
+			}
+			return InteractionResult.PASS;
 		});
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
@@ -95,7 +153,7 @@ public class AvaritiaEvent {
 			Item item = stack.getItem();
 			BlockState state = level.getBlockState(pos);
 			if (level.isClientSide() || !player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
-				return net.minecraft.world.InteractionResult.PASS;
+				return InteractionResult.PASS;
 			}
 
 			if (item instanceof ItemInfinityPickaxe) {
@@ -103,18 +161,18 @@ public class AvaritiaEvent {
 				boolean unbreakable = state.getDestroySpeed(level, pos) < 0.0F;
 				if (hammer && (player.isCreative() || unbreakable)) {
 					item.mineBlock(stack, level, state, pos, player);
-					return net.minecraft.world.InteractionResult.SUCCESS;
+					return InteractionResult.SUCCESS;
 				}
 				if (!hammer && !player.isCreative() && unbreakable) {
 					onPickaxeBreak(level, player, pos, state, stack);
-					return net.minecraft.world.InteractionResult.SUCCESS;
+					return InteractionResult.SUCCESS;
 				}
 			}
 
 			if ((item instanceof ItemInfinityAxe || item instanceof ItemInfinityShovel) && player.isCreative()) {
 				item.mineBlock(stack, level, state, pos, player);
 			}
-			return net.minecraft.world.InteractionResult.PASS;
+			return InteractionResult.PASS;
 		});
 	}
 
@@ -126,7 +184,7 @@ public class AvaritiaEvent {
 				if (blockDrops.isEmpty()) {
 					Item blockItem = state.getBlock().asItem();
 					if (!blockItem.equals(net.minecraft.world.item.Items.AIR)) {
-						var itemEntity = new net.minecraft.world.entity.item.ItemEntity(level,
+						var itemEntity = new ItemEntity(level,
 								pos.getX(), pos.getY(), pos.getZ(), new ItemStack(blockItem));
 						itemEntity.setDefaultPickUpDelay();
 						level.addFreshEntity(itemEntity);
@@ -168,6 +226,7 @@ public class AvaritiaEvent {
 		}
 
 		if (chest.is(AvaritiaItems.INFINITY_CHESTPLATE)) {
+			player.setArrowCount(0);
 			grantFlight(player);
 			syncWingFlag(chest, player.getAbilities().flying);
 			if (AvaritiaConfigs.clearBadEffect) {
@@ -199,14 +258,18 @@ public class AvaritiaEvent {
 
 	private static void grantFlight(ServerPlayer player) {
 		boolean changed = false;
+		UUID uuid = player.getUUID();
 
 		if (!player.getAbilities().mayfly) {
 			player.getAbilities().mayfly = true;
-			FLIGHT_GRANTED.add(player.getUUID());
+			FLIGHT_GRANTED.add(uuid);
 			changed = true;
+		} else if (!player.isCreative() && !player.isSpectator()) {
+			FLIGHT_GRANTED.add(uuid);
 		}
 
 		float target = DEFAULT_FLYING_SPEED * (float) (2.0F * AvaritiaConfigs.flySpeedValue);
+		FLY_SPEED_MODIFIED.add(uuid);
 		if (Math.abs(player.getAbilities().getFlyingSpeed() - target) > 1.0E-4F) {
 			player.getAbilities().setFlyingSpeed(target);
 			changed = true;
@@ -218,24 +281,28 @@ public class AvaritiaEvent {
 	}
 
 	private static void revokeFlight(ServerPlayer player) {
-		if (!FLIGHT_GRANTED.contains(player.getUUID()) || player.isCreative() || player.isSpectator()) {
-			return;
+		UUID uuid = player.getUUID();
+		boolean changed = false;
+
+		if (FLIGHT_GRANTED.remove(uuid) && !player.isCreative() && !player.isSpectator()) {
+			player.getAbilities().mayfly = false;
+			player.getAbilities().flying = false;
+			changed = true;
 		}
 
-		FLIGHT_GRANTED.remove(player.getUUID());
-		player.getAbilities().mayfly = false;
-		player.getAbilities().flying = false;
-		player.getAbilities().setFlyingSpeed(DEFAULT_FLYING_SPEED);
-		syncAbilities(player);
+		if (FLY_SPEED_MODIFIED.remove(uuid)) {
+			player.getAbilities().setFlyingSpeed(DEFAULT_FLYING_SPEED);
+			changed = true;
+		}
+
+		if (changed) {
+			syncAbilities(player);
+		}
 	}
 
 	/**
 	 * Mirrors the player's flight state into the chestplate's {@code avaritia:fly}
 	 * component.
-	 *
-	 * The wings render layer runs on the client and the render state only carries
-	 * equipment stacks, not player abilities — so the flag has to travel on the
-	 * stack. Only written when it actually changes, to avoid a sync packet per tick.
 	 */
 	private static void syncWingFlag(ItemStack chestplate, boolean flying) {
 		if (chestplate.getOrDefault(AvaritiaDataComponents.FLY, false) != flying) {
@@ -247,17 +314,23 @@ public class AvaritiaEvent {
 		if (!AvaritiaConfigs.stepHeight || STEP_GRANTED.contains(player.getUUID())) {
 			return;
 		}
-		player.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.0625F);
-		STEP_GRANTED.add(player.getUUID());
-		syncAttributes(player);
+		var attr = player.getAttribute(Attributes.STEP_HEIGHT);
+		if (attr != null) {
+			attr.setBaseValue(1.0625D);
+			STEP_GRANTED.add(player.getUUID());
+			syncAttributes(player);
+		}
 	}
 
 	private static void revokeStepHeight(ServerPlayer player) {
 		if (!STEP_GRANTED.remove(player.getUUID())) {
 			return;
 		}
-		player.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(0.5F);
-		syncAttributes(player);
+		var attr = player.getAttribute(Attributes.STEP_HEIGHT);
+		if (attr != null) {
+			attr.setBaseValue(DEFAULT_STEP_HEIGHT);
+			syncAttributes(player);
+		}
 	}
 
 	private static void syncAbilities(ServerPlayer player) {

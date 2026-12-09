@@ -4,6 +4,7 @@ import net.byAqua3.avaritia.loader.AvaritiaRecipes;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
@@ -19,6 +20,10 @@ public interface RecipeExtremeCrafting extends Recipe<CraftingInput> {
 	}
 
 	NonNullList<Ingredient> getIngredients();
+
+	default NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+		return CraftingRecipe.defaultCraftingReminder(input);
+	}
 
 	default ItemStack resultStack() {
 		return ItemStack.EMPTY;

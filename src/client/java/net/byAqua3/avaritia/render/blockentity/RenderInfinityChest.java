@@ -6,11 +6,6 @@ import com.mojang.math.Axis;
 import net.byAqua3.avaritia.Avaritia;
 import net.byAqua3.avaritia.tile.TileInfinityChest;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.model.object.chest.ChestModel;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -46,20 +41,6 @@ public class RenderInfinityChest implements BlockEntityRenderer<TileInfinityChes
 	public RenderInfinityChest(BlockEntityRendererProvider.Context context) {
 		this.model = new ChestModel(context.bakeLayer(ModelLayers.CHEST));
 		this.sprites = context.sprites();
-	}
-
-	public static LayerDefinition createSingleBodyLayer() {
-		MeshDefinition mesh = new MeshDefinition();
-		PartDefinition root = mesh.getRoot();
-		root.addOrReplaceChild("bottom",
-				CubeListBuilder.create().texOffs(0, 19).addBox(1.0F, 0.0F, 1.0F, 14.0F, 10.0F, 14.0F), PartPose.ZERO);
-		root.addOrReplaceChild("lid",
-				CubeListBuilder.create().texOffs(0, 0).addBox(1.0F, 0.0F, 0.0F, 14.0F, 5.0F, 14.0F),
-				PartPose.offset(0.0F, 9.0F, 1.0F));
-		root.addOrReplaceChild("lock",
-				CubeListBuilder.create().texOffs(0, 0).addBox(7.0F, -2.0F, 14.0F, 2.0F, 4.0F, 1.0F),
-				PartPose.offset(0.0F, 9.0F, 1.0F));
-		return LayerDefinition.create(mesh, 64, 64);
 	}
 
 	public static class InfinityChestRenderState extends BlockEntityRenderState {

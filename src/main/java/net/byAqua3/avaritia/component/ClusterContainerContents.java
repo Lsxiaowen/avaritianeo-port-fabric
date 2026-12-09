@@ -168,7 +168,7 @@ public final class ClusterContainerContents {
 				.create(p_331695_ -> p_331695_
 						.group(Codec.intRange(0, MAX_SIZE - 1).fieldOf("slot")
 								.forGetter(ClusterContainerContents.Slot::index),
-								ItemStack.CODEC.fieldOf("item").forGetter(ClusterContainerContents.Slot::item))
+								TileInfinityChest.CODEC.fieldOf("item").forGetter(ClusterContainerContents.Slot::item))
 						.apply(p_331695_, ClusterContainerContents.Slot::new));
 	}
 }

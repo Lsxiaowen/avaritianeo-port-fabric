@@ -2,9 +2,9 @@
 
 ## Minecraft 26.2
 
-- 26.2 使用反向深度：光晕、护甲星空及彩虹使用 `GREATER_THAN_OR_EQUAL`，物品星空保留与底模的 `EQUAL` 深度匹配。相应反转 Iris 贴面偏移和手持近裁剪深度。
-- 渲染管线使用绑定组与 `PreparedRenderType`，在准备阶段保留每次绘制的星空参数、在绘制前上传，并用提交顺序使物品星空在基础模型之后绘制。
-- Iris 延迟绘制使用当前帧的已上传批次，不再复制 `MeshData`。本版临时世界测试覆盖 OpenGL 下的无尽剑、盔甲、物品栏与压缩机；Iris 光影、Vulkan 和第三方动画组合尚未复测。
+- 26.2 使用反向深度：光晕、护甲星空及彩虹使用 `GREATER_THAN_OR_EQUAL`，物品星空保留与底模的 `EQUAL` 深度匹配。相应反转 Iris 贴面偏移和手持近裁剪深度，并为 `wingGlow` 补齐 `WING_GLOW_IRIS` 偏移变体。
+- 渲染管线使用绑定组与 `PreparedRenderType`，在准备阶段保留每次绘制的星空参数、在绘制前上传，并用提交顺序使物品星空在基础模型之后绘制；`core/entity` 系列管线补齐 `Lighting` UBO 绑定以符合 26.2 Vulkan 严格管线校验，并修正 `cosmic.fsh` 中 `pow(0, 0)` 未定义行为与 `AvaritiaShaders` Uniform 去重失效。
+- Iris 延迟绘制使用当前帧的已上传批次，不再复制 `MeshData`，`MixinIrisRenderingPipeline` 标记 `require = 0` 防止上游签名变动导致启动崩溃。本版临时世界测试覆盖 OpenGL 下的无尽剑、盔甲、物品栏、压缩机、存档、配方、Transfer API 与玩法回归；Iris 光影、Vulkan 和第三方动画组合尚未复测。
 
 ## Minecraft 26.1.2 历史记录
 

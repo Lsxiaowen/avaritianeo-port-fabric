@@ -58,7 +58,7 @@ public final class AvaritiaConfigScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		if (AvaritiaClientConfig.INSTANCE.save()) {
+		if (AvaritiaClientConfig.INSTANCE.save() || saveFailed) {
 			minecraft.gui.setScreen(parent);
 		} else {
 			saveFailed = true;

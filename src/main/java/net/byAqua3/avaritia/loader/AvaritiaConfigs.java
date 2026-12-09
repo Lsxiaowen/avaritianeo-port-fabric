@@ -34,6 +34,12 @@ public class AvaritiaConfigs {
 	public static int productionTicks = 7111;
 	public static int maxStackSize = Integer.MAX_VALUE;
 
+	private static boolean localHighJump = true;
+	private static boolean localSpeed = true;
+	private static double localSpeedValue = 1.0D;
+	private static int localProductionTicks = 7111;
+	private static int localMaxStackSize = Integer.MAX_VALUE;
+
 	public static void registerConfigs() {
 		load();
 	}
@@ -70,7 +76,30 @@ public class AvaritiaConfigs {
 		productionTicks = clampInt("neutronCollector.productionTicks", productionTicks, 1, Integer.MAX_VALUE);
 		maxStackSize = clampInt("infinityChest.maxStackSize", maxStackSize, 64, Integer.MAX_VALUE);
 
+		localHighJump = highJump;
+		localSpeed = speed;
+		localSpeedValue = speedValue;
+		localProductionTicks = productionTicks;
+		localMaxStackSize = maxStackSize;
+
 		writeDefaults();
+	}
+
+	public static void applySynced(boolean syncedHighJump, boolean syncedSpeed, double syncedSpeedValue,
+			int syncedProductionTicks, int syncedMaxStackSize) {
+		highJump = syncedHighJump;
+		speed = syncedSpeed;
+		speedValue = Double.isFinite(syncedSpeedValue) ? Math.max(0.1D, Math.min(2.0D, syncedSpeedValue)) : localSpeedValue;
+		productionTicks = Math.max(1, syncedProductionTicks);
+		maxStackSize = Math.max(64, syncedMaxStackSize);
+	}
+
+	public static void restoreLocal() {
+		highJump = localHighJump;
+		speed = localSpeed;
+		speedValue = localSpeedValue;
+		productionTicks = localProductionTicks;
+		maxStackSize = localMaxStackSize;
 	}
 
 	private static void writeDefaults() {
@@ -94,6 +123,7 @@ public class AvaritiaConfigs {
 		try {
 			return Integer.parseInt(value.trim());
 		} catch (NumberFormatException e) {
+			VALUES.setProperty(key, Integer.toString(fallback));
 			return fallback;
 		}
 	}
@@ -104,7 +134,15 @@ public class AvaritiaConfigs {
 			VALUES.setProperty(key, Boolean.toString(fallback));
 			return fallback;
 		}
-		return Boolean.parseBoolean(value.trim());
+		String trimmed = value.trim();
+		if ("true".equalsIgnoreCase(trimmed)) {
+			return true;
+		}
+		if ("false".equalsIgnoreCase(trimmed)) {
+			return false;
+		}
+		VALUES.setProperty(key, Boolean.toString(fallback));
+		return fallback;
 	}
 
 	private static double getDouble(String key, double fallback) {
@@ -114,20 +152,28 @@ public class AvaritiaConfigs {
 			return fallback;
 		}
 		try {
-			return Double.parseDouble(value.trim());
+			double parsed = Double.parseDouble(value.trim());
+			if (!Double.isFinite(parsed)) {
+				VALUES.setProperty(key, Double.toString(fallback));
+				return fallback;
+			}
+			return parsed;
 		} catch (NumberFormatException e) {
+			VALUES.setProperty(key, Double.toString(fallback));
 			return fallback;
 		}
 	}
 
 	private static int clampInt(String key, int fallback, int min, int max) {
-		int value = getInt(key, fallback);
-		return Math.max(min, Math.min(max, value));
+		int value = Math.max(min, Math.min(max, getInt(key, fallback)));
+		VALUES.setProperty(key, Integer.toString(value));
+		return value;
 	}
 
 	private static double clampDouble(String key, double fallback, double min, double max) {
-		double value = getDouble(key, fallback);
-		return Math.max(min, Math.min(max, value));
+		double value = Math.max(min, Math.min(max, getDouble(key, fallback)));
+		VALUES.setProperty(key, Double.toString(value));
+		return value;
 	}
 
 	public static void registerConfigScreen() {

@@ -179,7 +179,7 @@ public class EntityGapingVoid extends Entity {
 				double posZ = pos.z - entity.getZ();
 				double distance = Math.sqrt(posX * posX + posY * posY + posZ * posZ);
 				double normalizedDistance = distance / SUCK_RANGE;
-				if (distance <= SUCK_RANGE) {
+				if (distance > 1.0E-5D && distance <= SUCK_RANGE) {
 					double strength = (1 - normalizedDistance) * (1 - normalizedDistance);
 					double power = 0.075D * radius;
 
@@ -200,21 +200,23 @@ public class EntityGapingVoid extends Entity {
 
 		int attackRange = (int) (radius * 0.95D);
 
-		aabb = AABB.encapsulatingFullBlocks(this.blockPosition().offset(new Vec3i(-attackRange, -attackRange, -attackRange)), this.blockPosition().offset(new Vec3i(attackRange, attackRange, attackRange)));
-		List<LivingEntity> entitiesToAttack = this.level().getEntitiesOfClass(LivingEntity.class, aabb, this::shouldAttack);
-		for (Entity toAttack : entitiesToAttack) {
-			if (toAttack != this) {
-				double posX = pos.x - toAttack.getX();
-				double posY = pos.y - toAttack.getY();
-				double posZ = pos.z - toAttack.getZ();
-				double distance = Math.sqrt(posX * posX + posY * posY + posZ * posZ);
-				if (distance <= attackRange) {
-					if (toAttack instanceof EnderMan || toAttack instanceof EnderDragon) {
-						toAttack.hurt(this.damageSources().playerAttack(this.player), 10.0F);
-					} else if (toAttack instanceof WitherBoss) {
-						toAttack.hurt(this.damageSources().fellOutOfWorld(), 20.0F);
-					} else {
-						toAttack.hurt(this.damageSources().fellOutOfWorld(), 10.0F);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			aabb = AABB.encapsulatingFullBlocks(this.blockPosition().offset(new Vec3i(-attackRange, -attackRange, -attackRange)), this.blockPosition().offset(new Vec3i(attackRange, attackRange, attackRange)));
+			List<LivingEntity> entitiesToAttack = this.level().getEntitiesOfClass(LivingEntity.class, aabb, this::shouldAttack);
+			for (Entity toAttack : entitiesToAttack) {
+				if (toAttack != this) {
+					double posX = pos.x - toAttack.getX();
+					double posY = pos.y - toAttack.getY();
+					double posZ = pos.z - toAttack.getZ();
+					double distance = Math.sqrt(posX * posX + posY * posY + posZ * posZ);
+					if (distance <= attackRange) {
+						if ((toAttack instanceof EnderMan || toAttack instanceof EnderDragon) && this.player != null) {
+							toAttack.hurtServer(serverLevel, this.damageSources().playerAttack(this.player), 10.0F);
+						} else if (toAttack instanceof WitherBoss) {
+							toAttack.hurtServer(serverLevel, this.damageSources().fellOutOfWorld(), 20.0F);
+						} else {
+							toAttack.hurtServer(serverLevel, this.damageSources().fellOutOfWorld(), 10.0F);
+						}
 					}
 				}
 			}
@@ -245,7 +247,10 @@ public class EntityGapingVoid extends Entity {
 									} else {
 										Identifier blockKey = BuiltInRegistries.BLOCK.getKey(block);
 										Item blockItem = BuiltInRegistries.ITEM.getValue(blockKey);
-										drops.add(new ItemStack(blockItem));
+										ItemStack fallback = new ItemStack(blockItem);
+										if (!fallback.isEmpty()) {
+											drops.add(fallback);
+										}
 									}
 
 									if (!(block instanceof BaseFireBlock)) {

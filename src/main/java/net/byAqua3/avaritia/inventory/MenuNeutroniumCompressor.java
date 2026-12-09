@@ -1,6 +1,5 @@
 package net.byAqua3.avaritia.inventory;
 
-
 import net.byAqua3.avaritia.inventory.slot.SlotFake;
 import net.byAqua3.avaritia.item.ItemJsonSingularity;
 import net.byAqua3.avaritia.loader.AvaritiaDataComponents;
@@ -16,7 +15,6 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -84,19 +82,18 @@ public class MenuNeutroniumCompressor extends MenuMachine<TileNeutroniumCompress
 	}
 
 	public ItemStack getMatrixItem() {
-		RecipeCompressor recipe = RecipeUtils.getCompressorRecipeFromResult(this.machineTile.getLevel(), this.getResultItem());
-		if (!this.getResultItem().isEmpty()) {
+		ItemStack resultItem = this.getResultItem();
+		if (!resultItem.isEmpty()) {
+			RecipeCompressor recipe = RecipeUtils.getCompressorRecipeFromResult(this.machineTile.getLevel(), resultItem);
+			if (recipe == null && resultItem.has(AvaritiaDataComponents.SINGULARITY_ID)) {
+				recipe = RecipeUtils.getCompressorRecipeFromResult(this.machineTile.getLevel(), resultItem, AvaritiaDataComponents.SINGULARITY_ID);
+			}
 			if (recipe != null) {
 				NonNullList<Ingredient> ingredients = recipe.getIngredients();
 				for (Ingredient ingredient : ingredients) {
-					return new ItemStack(ingredient.items().findFirst().orElseThrow());
-				}
-			} else if (this.getResultItem().has(AvaritiaDataComponents.SINGULARITY_ID)) {
-				recipe = RecipeUtils.getCompressorRecipeFromResult(this.machineTile.getLevel(), this.getResultItem(), AvaritiaDataComponents.SINGULARITY_ID);
-				if (recipe != null) {
-					NonNullList<Ingredient> ingredients = recipe.getIngredients();
-					for (Ingredient ingredient : ingredients) {
-						return new ItemStack(ingredient.items().findFirst().orElseThrow());
+					var first = ingredient.items().findFirst();
+					if (first.isPresent()) {
+						return new ItemStack(first.get());
 					}
 				}
 			}
@@ -109,8 +106,9 @@ public class MenuNeutroniumCompressor extends MenuMachine<TileNeutroniumCompress
 		int index = this.dataAccess.get(4);
 		if (item != null) {
 			ItemStack itemStack = new ItemStack(item);
-			if (item instanceof ItemJsonSingularity && index != -1) {
-				Singularity singularity = AvaritiaSingularities.getInstance().getSingularities().get(index);
+			var singularities = AvaritiaSingularities.getInstance().getSingularities();
+			if (item instanceof ItemJsonSingularity && index >= 0 && index < singularities.size()) {
+				Singularity singularity = singularities.get(index);
 				if (singularity != null) {
 					itemStack.set(AvaritiaDataComponents.SINGULARITY_ID, singularity.getId());
 				}
@@ -160,6 +158,3 @@ public class MenuNeutroniumCompressor extends MenuMachine<TileNeutroniumCompress
 		return resultStack;
 	}
 }
-
-
-

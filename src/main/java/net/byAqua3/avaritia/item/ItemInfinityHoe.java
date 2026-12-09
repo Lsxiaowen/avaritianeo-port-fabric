@@ -30,6 +30,11 @@ public class ItemInfinityHoe extends HoeItem {
 		return false;
 	}
 
+	@Override
+	public float getDestroySpeed(ItemStack stack, BlockState state) {
+		return super.getDestroySpeed(stack, state) * 5.0F;
+	}
+
 	private boolean applyBonemeal(Level level, BlockPos pos, Player player) {
 		BlockState blockState = level.getBlockState(pos);
 		Block block = blockState.getBlock();
@@ -38,7 +43,7 @@ public class ItemInfinityHoe extends HoeItem {
 				if (level instanceof ServerLevel serverLevel && bonemealable.isBonemealSuccess(level, level.getRandom(), pos, blockState)) {
 					bonemealable.performBonemeal(serverLevel, level.getRandom(), pos, blockState);
 				}
-			} else {
+			} else if (!level.isClientSide()) {
 				level.destroyBlock(pos, true);
 				for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
 					if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() == block) {

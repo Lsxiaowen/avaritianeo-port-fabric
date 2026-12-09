@@ -3,6 +3,7 @@
 	"package": "net.byAqua3.avaritia.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"MixinItemEntity",
 		"MixinItemStack",
 		"MixinLivingEntity"
 	],

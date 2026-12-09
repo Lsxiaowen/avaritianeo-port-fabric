@@ -1,5 +1,29 @@
 # 更新记录
 
+## 1.0.0-rc.6+mc26.2
+
+### 高危缺陷修复
+
+- 修复中子态素压缩机配方遗漏 `getType()` 重写，防止在极限工作台用单个方块直接合成奇点；极限无序与压缩机配方改用二分图匹配，并恢复 JSON 奇点组件 ID 校验。
+- 修复极限工作台与中子态素压缩机存档覆盖同一 `"Items"` 键导致重载后吞物/刷物的问题（改用 `Matrix` / `Result` 独立子节点并兼容旧存档）。
+- 修复无尽箱子与物质团簇（`ClusterContainerContents`）使用原版 99 上限与 0~255 槽位编码导致 >99 堆叠及 256~299 号槽位在存档重载后丢失的问题。
+- 修复破坏中子态素收集器与压缩机时不掉落内部物品的问题（迁移至 `BlockEntity.preRemoveSideEffects`）。
+- 修复无尽箱子菜单交互：恢复 `clicked()` / `quickMoveStack()` 64 个取出/交换/丢弃限制与 `long` 溢出防护，使 `maxStackSize` 配置生效。
+- 修复 `fabric.mod.json` 未将 `avaritia.client.mixins.json` 限定为 `client` 环境导致的专用服务端加载风险。
+- 补全寰宇支配之剑 `AttackEntityCallback` 攻击逻辑（可穿透无尽护甲造成 4 点真伤、秒杀末影龙部件与无敌/非生物实体）。
+- 修复天堂陨落长弓松手时执行原版 `releaseUsing` 消耗并射出普通箭的问题。
+
+### 玩法移植补全与适配修复
+
+- 补全无尽靴子 SANIC 移动加速与高跳能力、无尽胸甲清除插箭、创造模式飞行速度正确还原、步高恢复至 26.2 默认值 `0.6` 及玩家断线状态清理。
+- 补全无尽箱子自动化：实现 `Container` 与 Fabric Transfer API `ItemStorage.SIDED`（支持大堆叠存储）。
+- 补全 `#avaritia:immortal` 掉落物无敌与 `#avaritia:fast_pickup` 快速拾取、物质团簇拾取自动合并与 Shift 查看内容、世界崩解之镐时运 X、无尽弓/护甲可附魔标签、无尽斧/锄 5 倍挖掘速度与极限工作台空容器返还。
+- 接入动态 JSON 奇点数据包重载监听器（`SingularityManager`）与同步包（`PacketSingularitySync`），新增服务端配置同步包（`PacketConfigSync`）并修复配置 `NaN` 校验。
+- 修复无尽斧 `BlockSwappers` 客户端跨线程修改与停服残留、无尽箭命中分支反转/伤害持久化、黑洞除零 `NaN` 与空气掉落、末影珍珠假玩家强转。
+- 修复 JEI 压缩机数量文本错位截断、进度根背景贴图路径（26.2 格式）、4 个容器界面背景与进度条绘制顺序、支配剑在 JEI 等非玩家语境下的彩虹伤害提示及配置页保存失败无法退出的问题。
+- 渲染与兼容改进：为 `core/entity` 管线补齐 `Lighting` UBO（适配 26.2 Vulkan 校验）、规避 `cosmic.fsh` 的 `pow(0, 0)` 未定义行为、补齐 `WING_GLOW_IRIS` 偏移、为 Iris Mixin 添加 `require = 0`、修复 `AvaritiaShaders` Uniform 去重失效与低特效模式下无尽奇点变色停滞。
+- 扩充 `PortGameplayTest` 实机回归断言，覆盖上述存档、配方、掉落、Transfer API、装备与奇点逻辑；清理遗留无用文件。
+
 ## 1.0.0-rc.5+mc26.2
 
 - 修复局域网客机无法在 JEI 中查看极限工作台和中子态素压缩机配方的问题，客户端改为读取服务端同步的配方。

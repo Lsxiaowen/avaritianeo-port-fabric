@@ -141,11 +141,20 @@ public class TileNeutronCollector extends TileMachine implements WorldlyContaine
 			}
 			this.progress = 0;
 		}
+		this.setChanged();
 	}
 
 	@Override
 	protected void onWorkStopped() {
 		this.progress = 0;
+	}
+
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (this.level != null && !this.level.isClientSide()) {
+			net.minecraft.world.Containers.dropContents(this.level, pos, this.result);
+		}
 	}
 
 	@Override

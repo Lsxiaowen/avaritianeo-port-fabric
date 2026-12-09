@@ -14,6 +14,8 @@ import net.byAqua3.avaritia.tile.TileExtremeCraftingTable;
 import net.byAqua3.avaritia.tile.TileInfinityChest;
 import net.byAqua3.avaritia.tile.TileNeutronCollector;
 import net.byAqua3.avaritia.tile.TileNeutroniumCompressor;
+import net.byAqua3.avaritia.util.WrapperInfinityChest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -97,6 +99,7 @@ public class AvaritiaBlocks {
 			FabricBlockEntityTypeBuilder.create(TileInfinityChest::new, INFINITY_CHEST).build());
 
 	public static void registerBlocks() {
+		ItemStorage.SIDED.registerForBlockEntity((tile, direction) -> new WrapperInfinityChest(tile), INFINITY_CHEST_TILE);
 	}
 }
 

@@ -2,7 +2,7 @@
 
 无尽贪婪的 Minecraft 26.2 Fabric 移植版，基于 Aqua3 的 AvaritiaNeo。
 
-- **版本：1.0.0-rc.5+mc26.2**（发布候选版）
+- **版本：1.0.0-rc.6+mc26.2**（发布候选版）
 - **移植作者：xiaowen**
 - **上游作者：Aqua3**
 - **许可证：MIT**，保留上游版权声明
@@ -21,7 +21,7 @@
 ## 安装
 
 1. 安装对应版本的 Fabric Loader 与 Fabric API。
-2. 将 `avaritianeo-port-fabric-1.0.0-rc.5+mc26.2.jar` 放入游戏的 `mods` 目录，先移除旧版本的 Avaritia JAR。
+2. 将 `avaritianeo-port-fabric-1.0.0-rc.6+mc26.2.jar` 放入游戏的 `mods` 目录，先移除旧版本的 Avaritia JAR。
 3. 移除旧版 Avaritia JAR，避免重复加载；升级前备份存档与配置。
 4. 如需配方浏览，可安装适配同一 Minecraft/Fabric 版本的 JEI。
 
@@ -63,11 +63,11 @@ chmod +x gradlew
 
 项目与产物统一使用 `avaritianeo-port-fabric`；模组 ID 仍为 `avaritia`，Java 包名、资源命名空间和存档标识不变。运行 `./gradlew.bat releaseBundle` 可生成发布 JAR、源码 JAR、干净 GitHub 源码 ZIP 和 SHA-256 清单。
 
-详见 [构建与测试](BUILDING.md)、[渲染移植说明](RENDER_PORT.md) 和 [更新记录](CHANGELOG.md)。
+详见 [构建与测试](BUILDING.md)、[渲染移植说明](RENDER_PORT.md)、[更新记录](CHANGELOG.md) 和 [GitHub 发布清单](RELEASE.md)。
 
 ## 测试与兼容性
 
-`./gradlew.bat runClientGameTest` 在独立临时世界中验证 26.2 的无尽剑、无尽盔甲、物品栏、显示设置、压缩机界面及更新后的进度数据。测试使用 OpenGL，不进入发布 JAR。JEI 和 Mod Menu 已按 26.2 的 API 编译；这不等同于验证了完整联动运行时。Iris 光影、Vulkan、第三方动画整合包和现有存档升级不在该回归范围内。
+`./gradlew.bat runClientGameTest` 在独立临时世界中验证 26.2 的无尽剑、无尽盔甲、物品栏、显示设置、压缩机界面、配方同步与隔离、机器/箱子存档与破坏掉落、无尽箱子 Transfer API、工具附魔与物质团簇合并等回归断言。测试使用 OpenGL，不进入发布 JAR。JEI 和 Mod Menu 已按 26.2 的 API 编译；这不等同于验证了完整联动运行时。Iris 光影、Vulkan、第三方动画整合包和现有存档升级不在该回归范围内。
 
 ## 致谢与许可
 

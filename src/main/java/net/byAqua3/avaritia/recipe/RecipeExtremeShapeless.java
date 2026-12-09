@@ -58,34 +58,61 @@ public class RecipeExtremeShapeless implements RecipeExtremeCrafting {
 
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
-		List<Ingredient> expected = this.getIngredients();
-		List<ItemStack> remaining = new ArrayList<>();
+		List<java.util.function.Predicate<ItemStack>> matchers = new ArrayList<>();
+		for (Ingredient ingredient : this.ingredients) {
+			matchers.add(ingredient);
+		}
+		if (this.hasSingularities) {
+			for (Item item : BuiltInRegistries.ITEM.stream().toList()) {
+				if (item instanceof ItemSingularity && !(item instanceof ItemJsonSingularity)
+						&& !(item instanceof ItemInfinitySingularity)) {
+					matchers.add(stack -> stack.is(item));
+				}
+			}
+			for (Singularity singularity : AvaritiaSingularities.getInstance().getSingularities()) {
+				String singularityId = singularity.getId();
+				matchers.add(stack -> stack.is(AvaritiaItems.JSON_SINGULARITY)
+						&& singularityId.equals(stack.get(AvaritiaDataComponents.SINGULARITY_ID)));
+			}
+		}
 
+		List<ItemStack> remaining = new ArrayList<>();
 		for (int i = 0; i < input.size(); i++) {
 			ItemStack stack = input.getItem(i);
 			if (!stack.isEmpty()) {
-				remaining.add(stack.copy());
+				remaining.add(stack);
 			}
 		}
 
-		if (remaining.size() != expected.size()) {
+		if (remaining.size() != matchers.size()) {
 			return false;
 		}
 
-		for (Ingredient ingredient : expected) {
-			boolean matched = false;
-			for (int i = 0; i < remaining.size(); i++) {
-				if (ingredient.test(remaining.get(i))) {
-					remaining.remove(i);
-					matched = true;
-					break;
-				}
-			}
-			if (!matched) {
+		int n = matchers.size();
+		int[] matchedTo = new int[n];
+		java.util.Arrays.fill(matchedTo, -1);
+		for (int i = 0; i < n; i++) {
+			boolean[] visited = new boolean[n];
+			if (!augment(i, matchers, remaining, matchedTo, visited)) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	private static boolean augment(int idx, List<java.util.function.Predicate<ItemStack>> matchers,
+			List<ItemStack> stacks, int[] matchedTo, boolean[] visited) {
+		java.util.function.Predicate<ItemStack> matcher = matchers.get(idx);
+		for (int j = 0; j < stacks.size(); j++) {
+			if (!visited[j] && matcher.test(stacks.get(j))) {
+				visited[j] = true;
+				if (matchedTo[j] == -1 || augment(matchedTo[j], matchers, stacks, matchedTo, visited)) {
+					matchedTo[j] = idx;
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 

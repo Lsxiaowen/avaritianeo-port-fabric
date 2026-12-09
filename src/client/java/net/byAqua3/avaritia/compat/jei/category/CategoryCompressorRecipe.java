@@ -1,7 +1,5 @@
 package net.byAqua3.avaritia.compat.jei.category;
 
-import java.util.List;
-
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
@@ -11,18 +9,16 @@ import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.drawable.IDrawableAnimated;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeType;
 import net.byAqua3.avaritia.block.BlockNeutroniumCompressor;
 import net.byAqua3.avaritia.compat.jei.AvaritiaJEIPlugin;
 import net.byAqua3.avaritia.gui.GuiNeutroniumCompressor;
 import net.byAqua3.avaritia.loader.AvaritiaBlocks;
 import net.byAqua3.avaritia.recipe.RecipeCompressor;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -30,10 +26,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 public class CategoryCompressorRecipe implements IRecipeCategory<RecipeCompressor> {
-
-	/** Inline slot counter position, matching the vanilla recipe book style. */
-	private static final int COUNT_X = 12;
-	private static final int COUNT_Y = 17;
 
 	private final IDrawable background;
 	private final IDrawable icon;
@@ -83,17 +75,6 @@ public class CategoryCompressorRecipe implements IRecipeCategory<RecipeCompresso
 		builder.addSlot(RecipeIngredientRole.OUTPUT, 80, 6).add(recipe.resultStack());
 	}
 
-	/**
-	 * Draws the required item count over the input slot. JEI has no API for
-	 * giving an ingredient an amount, so the number is rendered manually in the
-	 * same corner a vanilla stack count would occupy.
-	 */
-	@Override
-	public void createRecipeExtras(IRecipeExtrasBuilder builder, RecipeCompressor recipe, IFocusGroup group) {
-		builder.addText(List.of(Component.literal(Integer.toString(recipe.cost))
-				.withStyle(ChatFormatting.GRAY)), COUNT_X, COUNT_Y);
-	}
-
 	@Override
 	public void draw(RecipeCompressor recipe, IRecipeSlotsView slotsView, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
 		this.background.draw(graphics, 0, 0);
@@ -106,4 +87,3 @@ public class CategoryCompressorRecipe implements IRecipeCategory<RecipeCompresso
 		graphics.text(font, text, this.background.getWidth() / 2 - font.width(text) / 2, 31, -12566464, false);
 	}
 }
-

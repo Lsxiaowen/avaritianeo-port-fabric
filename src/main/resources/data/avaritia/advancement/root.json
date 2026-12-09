@@ -7,7 +7,7 @@
   "display": {
     "show_toast": false,
     "announce_to_chat": false,
-    "background": "avaritia:textures/gui/advancements/backgrounds/infinity_block.png",
+    "background": "avaritia:gui/advancements/backgrounds/infinity_block",
     "icon": {
       "id": "avaritia:infinity_catalyst"
     },

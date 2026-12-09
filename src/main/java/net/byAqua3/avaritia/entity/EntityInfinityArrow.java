@@ -2,7 +2,9 @@ package net.byAqua3.avaritia.entity;
 
 import net.byAqua3.avaritia.damage.DamageSourceInfinity;
 import net.byAqua3.avaritia.loader.AvaritiaEntities;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -72,6 +74,8 @@ public class EntityInfinityArrow extends Arrow {
 		super.readAdditionalSaveData(input);
 		this.setSub(input.getBooleanOr("isSub", false));
 		this.setImpacted(input.getBooleanOr("isImpacted", false));
+		this.damage = input.getDoubleOr("infinityDamage", 1000.0D);
+		this.knockback = input.getIntOr("infinityKnockback", 0);
 	}
 
 	@Override
@@ -79,6 +83,8 @@ public class EntityInfinityArrow extends Arrow {
 		super.addAdditionalSaveData(output);
 		output.putBoolean("isSub", this.isSub());
 		output.putBoolean("isImpacted", this.isImpacted());
+		output.putDouble("infinityDamage", this.damage);
+		output.putInt("infinityKnockback", this.knockback);
 	}
 
 	@Override
@@ -94,22 +100,24 @@ public class EntityInfinityArrow extends Arrow {
 
 	@Override
 	protected void onHitEntity(EntityHitResult result) {
-		if (this.getOwner() == null || result.getEntity() == this.getOwner()) {
+		Entity owner = this.getOwner();
+		Entity target = result.getEntity();
+		if (owner == null || target == owner) {
 			return;
 		}
 
-		DamageSourceInfinity damageSource = new DamageSourceInfinity(this.getOwner());
-
-		if (!this.level().isClientSide()) {
-			if (result.getEntity() instanceof EnderMan) {
-				result.getEntity().hurt(damageSource, (float) this.damage);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			DamageSourceInfinity damageSource = new DamageSourceInfinity(owner);
+			if (target instanceof EnderMan) {
+				target.hurtServer(serverLevel, damageSource, (float) this.damage);
 				this.discard();
-			} else if (result.getEntity().hurtOrSimulate(this.damageSources().arrow(this, this.getOwner()), 0.0F)) {
-				result.getEntity().hurt(damageSource, (float) this.damage);
+				return;
+			} else if (!target.hurtServer(serverLevel, this.damageSources().arrow(this, owner), 0.0F)) {
+				if (!(target instanceof Player)) {
+					target.hurtServer(serverLevel, damageSource, (float) this.damage);
+				}
 				this.discard();
-			} else if (!(result.getEntity() instanceof Player)) {
-				result.getEntity().hurt(damageSource, (float) this.damage);
-				this.discard();
+				return;
 			}
 		}
 		super.onHitEntity(result);
@@ -164,4 +172,3 @@ public class EntityInfinityArrow extends Arrow {
 		}
 	}
 }
-

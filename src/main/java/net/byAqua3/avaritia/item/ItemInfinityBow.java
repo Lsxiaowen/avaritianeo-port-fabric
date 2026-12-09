@@ -1,7 +1,6 @@
 package net.byAqua3.avaritia.item;
 
 import net.byAqua3.avaritia.entity.EntityInfinityArrow;
-import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -45,6 +44,11 @@ public class ItemInfinityBow extends BowItem {
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		player.startUsingItem(hand);
 		return InteractionResult.CONSUME;
+	}
+
+	@Override
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int timeLeft) {
+		return false;
 	}
 
 	@Override
@@ -102,9 +106,4 @@ public class ItemInfinityBow extends BowItem {
 
 		player.awardStat(Stats.ITEM_USED.get(this));
 	}
-
-
-
-
 }
-

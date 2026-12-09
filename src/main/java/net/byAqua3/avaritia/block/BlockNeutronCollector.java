@@ -35,25 +35,5 @@ public class BlockNeutronCollector extends BlockMachine {
 		}
 		return InteractionResult.SUCCESS;
 	}
-
-	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean movedByPiston) {
-		if (true) {
-			BlockEntity blockEntity = level.getBlockEntity(pos);
-
-			if (blockEntity instanceof TileNeutronCollector) {
-				TileNeutronCollector tile = (TileNeutronCollector) blockEntity;
-				NonNullList<ItemStack> itemStacks = tile.result.getItems();
-				for (ItemStack itemStack : itemStacks) {
-					if (!itemStack.isEmpty()) {
-						ItemEntity itemEntity = new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-						itemEntity.setDefaultPickUpDelay();
-						level.addFreshEntity(itemEntity);
-					}
-				}
-			}
-		}
-
-	}
 }
 

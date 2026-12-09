@@ -138,15 +138,16 @@ public class TileNeutroniumCompressor extends TileMachine implements WorldlyCont
 			return false;
 		}
 
-		if (!this.targetStack.isEmpty()) {
-			return ItemStack.isSameItemSameComponents(recipe.result.create(), this.targetStack);
+		ItemStack recipeResult = recipe.result.create();
+		if (!this.targetStack.isEmpty() && !ItemStack.isSameItemSameComponents(recipeResult, this.targetStack)) {
+			return false;
 		}
 
 		ItemStack resultItem = this.result.getItem(0);
 		if (resultItem.isEmpty()) {
 			return true;
 		}
-		return ItemStack.isSameItemSameComponents(recipe.result.create(), resultItem)
+		return ItemStack.isSameItemSameComponents(recipeResult, resultItem)
 				&& resultItem.getCount() < resultItem.getMaxStackSize();
 	}
 
@@ -183,6 +184,7 @@ public class TileNeutroniumCompressor extends TileMachine implements WorldlyCont
 			this.targetStack = ItemStack.EMPTY;
 			this.compressionTarget = 0;
 		}
+		this.setChanged();
 	}
 
 	@Override
@@ -291,6 +293,15 @@ public class TileNeutroniumCompressor extends TileMachine implements WorldlyCont
 	}
 
 	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (this.level != null && !this.level.isClientSide()) {
+			net.minecraft.world.Containers.dropContents(this.level, pos, this.matrix);
+			net.minecraft.world.Containers.dropContents(this.level, pos, this.result);
+		}
+	}
+
+	@Override
 	public void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		this.consumptionProgress = input.getIntOr("consumptionProgress", 0);
@@ -299,8 +310,14 @@ public class TileNeutroniumCompressor extends TileMachine implements WorldlyCont
 		// which resolvedCompressionTarget() repairs on first use.
 		this.compressionTarget = input.getIntOr("compressionTarget", -1);
 		this.targetStack = input.read("target", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(input, this.matrix.getItems());
-		ContainerHelper.loadAllItems(input, this.result.getItems());
+		var matrixChild = input.child("Matrix");
+		var resultChild = input.child("Result");
+		if (matrixChild.isPresent() || resultChild.isPresent()) {
+			matrixChild.ifPresent(matrixInput -> ContainerHelper.loadAllItems(matrixInput, this.matrix.getItems()));
+			resultChild.ifPresent(resultInput -> ContainerHelper.loadAllItems(resultInput, this.result.getItems()));
+		} else {
+			ContainerHelper.loadAllItems(input, this.result.getItems());
+		}
 	}
 
 	@Override
@@ -312,8 +329,8 @@ public class TileNeutroniumCompressor extends TileMachine implements WorldlyCont
 		if (!this.targetStack.isEmpty()) {
 			output.store("target", ItemStack.CODEC, this.targetStack);
 		}
-		ContainerHelper.saveAllItems(output, this.matrix.getItems());
-		ContainerHelper.saveAllItems(output, this.result.getItems());
+		ContainerHelper.saveAllItems(output.child("Matrix"), this.matrix.getItems());
+		ContainerHelper.saveAllItems(output.child("Result"), this.result.getItems());
 	}
 }
 

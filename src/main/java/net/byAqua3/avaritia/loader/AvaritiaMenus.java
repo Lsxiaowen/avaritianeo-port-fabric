@@ -23,8 +23,6 @@ public class AvaritiaMenus {
 	 * leaves its progress values at 0 forever — the server only pushes updates for
 	 * slots the menu registered, and the initial sync happens before any tick.
 	 */
-	private static final net.minecraft.world.inventory.ContainerData EMPTY_DATA = new SimpleContainerData(5);
-
 	public static final ExtendedMenuType<MenuExtremeCrafting, BlockPos> EXTREME_CRAFTING = Registry.register(
 			BuiltInRegistries.MENU, Avaritia.id("extreme_crafting_table"),
 			new ExtendedMenuType<MenuExtremeCrafting, BlockPos>(
@@ -54,12 +52,12 @@ public class AvaritiaMenus {
 
 	private static net.minecraft.world.inventory.ContainerData dataOf(
 			net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-		return blockEntity instanceof TileNeutroniumCompressor compressor ? compressor.dataAccess : EMPTY_DATA;
+		return blockEntity instanceof TileNeutroniumCompressor compressor ? compressor.dataAccess : new SimpleContainerData(5);
 	}
 
 	private static net.minecraft.world.inventory.ContainerData collectorDataOf(
 			net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-		return blockEntity instanceof TileNeutronCollector collector ? collector.dataAccess : EMPTY_DATA;
+		return blockEntity instanceof TileNeutronCollector collector ? collector.dataAccess : new SimpleContainerData(1);
 	}
 
 	public static void registerMenus() {

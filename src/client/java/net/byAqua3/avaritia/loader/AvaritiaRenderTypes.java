@@ -26,10 +26,15 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 
 public final class AvaritiaRenderTypes {
-	private static final BindGroupLayout ENTITY_BINDINGS = BindGroupLayout.builder()
+	private static final BindGroupLayout COSMIC_BASE_BINDINGS = BindGroupLayout.builder()
 			.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
 			.withUniform("Projection", UniformType.UNIFORM_BUFFER)
 			.withUniform("Fog", UniformType.UNIFORM_BUFFER).withSampler("Sampler0").build();
+	private static final BindGroupLayout ENTITY_BINDINGS = BindGroupLayout.builder()
+			.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+			.withUniform("Projection", UniformType.UNIFORM_BUFFER)
+			.withUniform("Fog", UniformType.UNIFORM_BUFFER)
+			.withUniform("Lighting", UniformType.UNIFORM_BUFFER).withSampler("Sampler0").build();
 	private static final BindGroupLayout COSMIC_BINDINGS = BindGroupLayout.builder()
 			.withUniform("CosmicParameters", UniformType.UNIFORM_BUFFER)
 			.withSampler("Sampler2").withSampler("Sampler3").build();
@@ -41,12 +46,14 @@ public final class AvaritiaRenderTypes {
 	private static final RenderPipeline GLOW = texturedPipeline("glow", BlendFunction.GLINT, false, true);
 	private static final RenderPipeline GLOW_IRIS = texturedPipeline("glow_iris", BlendFunction.GLINT, false, true);
 	private static final RenderPipeline WING_GLOW = texturedPipeline("wing_glow", BlendFunction.LIGHTNING, false, true);
+	private static final RenderPipeline WING_GLOW_IRIS = texturedPipeline("wing_glow_iris", BlendFunction.LIGHTNING, false, true);
 	private static final RenderPipeline HALO = texturedPipeline("halo", BlendFunction.TRANSLUCENT, false, true);
 	private static final RenderPipeline VOID_PIPELINE = texturedPipeline("void", null, true, true);
 	private static final RenderPipeline VOID_HALO = texturedPipeline("void_halo", BlendFunction.TRANSLUCENT, false, true);
 	private static final Map<Identifier, RenderType> GLOWS = new ConcurrentHashMap<>();
 	private static final Map<Identifier, RenderType> IRIS_GLOWS = new ConcurrentHashMap<>();
 	private static final Map<Identifier, RenderType> WING_GLOWS = new ConcurrentHashMap<>();
+	private static final Map<Identifier, RenderType> IRIS_WING_GLOWS = new ConcurrentHashMap<>();
 	private static final Map<Identifier, RenderType> HALOS = new ConcurrentHashMap<>();
 	private static final Map<Identifier, RenderType> VOIDS = new ConcurrentHashMap<>();
 	private static final Map<Identifier, RenderType> VOID_HALOS = new ConcurrentHashMap<>();
@@ -64,14 +71,14 @@ public final class AvaritiaRenderTypes {
 	public static void initialize() {
 	}
 
-	private static RenderPipeline.Builder builder(String name) {
+	private static RenderPipeline.Builder builder(String name, BindGroupLayout baseBindings) {
 		return RenderPipeline.builder().withLocation(Avaritia.id("pipeline/" + name))
-				.withBindGroupLayout(ENTITY_BINDINGS)
+				.withBindGroupLayout(baseBindings)
 				.withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS).withCull(false);
 	}
 
 	private static RenderPipeline cosmicPipeline(String name, CompareOp depthTest, boolean writeDepth) {
-		RenderPipeline.Builder builder = builder(name).withVertexShader(Avaritia.id("core/cosmic"))
+		RenderPipeline.Builder builder = builder(name, COSMIC_BASE_BINDINGS).withVertexShader(Avaritia.id("core/cosmic"))
 				.withFragmentShader(Avaritia.id("core/cosmic")).withBindGroupLayout(COSMIC_BINDINGS)
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
 				.withDepthStencilState(new DepthStencilState(depthTest, writeDepth,
@@ -81,7 +88,7 @@ public final class AvaritiaRenderTypes {
 	}
 
 	private static RenderPipeline texturedPipeline(String name, BlendFunction blend, boolean writeDepth, boolean depthTest) {
-		RenderPipeline.Builder builder = builder(name).withVertexShader("core/entity").withFragmentShader("core/entity")
+		RenderPipeline.Builder builder = builder(name, ENTITY_BINDINGS).withVertexShader("core/entity").withFragmentShader("core/entity")
 				.withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY").withShaderDefine("NO_CARDINAL_LIGHTING")
 				.withColorTargetState(blend == null ? ColorTargetState.DEFAULT : new ColorTargetState(blend));
 		if (blend == BlendFunction.GLINT) builder.withShaderDefine("ALPHA_CUTOUT", 0.1F);
@@ -149,7 +156,9 @@ public final class AvaritiaRenderTypes {
 	}
 
 	public static RenderType wingGlow(Identifier texture) {
-		return WING_GLOWS.computeIfAbsent(texture, id -> texture("avaritia_wing_glow", WING_GLOW, id, true));
+		boolean shaders = IrisCompat.isShaderPackInUse();
+		return (shaders ? IRIS_WING_GLOWS : WING_GLOWS).computeIfAbsent(texture,
+				id -> texture("avaritia_wing_glow", shaders ? WING_GLOW_IRIS : WING_GLOW, id, true));
 	}
 
 	public static RenderType halo(Identifier texture) {

@@ -24,9 +24,23 @@ public class GuiNeutroniumCompressor extends AbstractContainerScreen<MenuNeutron
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+		super.extractBackground(graphics, mouseX, mouseY, partialTicks);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOCATION,
 				this.leftPos, this.topPos, 0.0F, 0.0F,
 				this.imageWidth, this.imageHeight, 256, 256);
+
+		if (this.menu.getConsumptionProgress() > 0 && this.menu.getCompressionProgress() > 0) {
+			float progress = 22.0F * ((float) this.menu.getConsumptionProgress() / this.menu.getCompressionProgress());
+			graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOCATION,
+					this.leftPos + 62, this.topPos + 35, 176.0F, 0.0F, (int) progress, 16, 256, 256);
+		}
+
+		if (this.menu.getCompressionProgress() > 0 && this.menu.getCompressionTarget() > 0) {
+			float progress = 16.0F * ((float) this.menu.getCompressionProgress() / this.menu.getCompressionTarget());
+			graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOCATION,
+					this.leftPos + 90, this.topPos + 35 + (16 - (int) progress),
+					176.0F, 32.0F - (int) progress, 16, (int) progress, 256, 256);
+		}
 	}
 
 	@Override
@@ -40,26 +54,13 @@ public class GuiNeutroniumCompressor extends AbstractContainerScreen<MenuNeutron
 	}
 
 	@Override
-	public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-		super.extractContents(graphics, mouseX, mouseY, partialTicks);
-
-		if (this.menu.getConsumptionProgress() > 0 && this.menu.getCompressionProgress() > 0) {
-			float progress = 22.0F * ((float) this.menu.getConsumptionProgress() / this.menu.getCompressionProgress());
-			graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOCATION,
-					this.leftPos + 62, this.topPos + 35, 176.0F, 0.0F, (int) progress, 16, 256, 256);
-		}
-
-		if (this.menu.getCompressionProgress() > 0 && this.menu.getCompressionTarget() > 0) {
-			float progress = 16.0F * ((float) this.menu.getCompressionProgress() / this.menu.getCompressionTarget());
-			graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_LOCATION,
-					this.leftPos + 90, this.topPos + 35 + (16 - (int) progress),
-					176.0F, 32.0F - (int) progress, 16, (int) progress, 256, 256);
-
-			if (this.isMouseHover(this.leftPos + 90.0F, this.topPos + 35.0F, 16.0F, 16.0F, mouseX, mouseY)) {
-				String text = String.format("%.2f%%", 100.0F * this.menu.getCompressionProgress() / this.menu.getCompressionTarget());
-				graphics.setTooltipForNextFrame(this.font, Component.literal(text), mouseX, mouseY);
-			}
+	protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		super.extractTooltip(graphics, mouseX, mouseY);
+		if (this.menu.getCarried().isEmpty()
+				&& this.menu.getCompressionProgress() > 0 && this.menu.getCompressionTarget() > 0
+				&& this.isMouseHover(this.leftPos + 90.0F, this.topPos + 35.0F, 16.0F, 16.0F, mouseX, mouseY)) {
+			String text = String.format("%.2f%%", 100.0F * this.menu.getCompressionProgress() / this.menu.getCompressionTarget());
+			graphics.setTooltipForNextFrame(this.font, Component.literal(text), mouseX, mouseY);
 		}
 	}
 }
-

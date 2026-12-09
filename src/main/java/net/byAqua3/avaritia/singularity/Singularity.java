@@ -13,7 +13,7 @@ import net.minecraft.network.codec.StreamCodec;
 
 public class Singularity {
 
-	public static final MapCodec<Singularity> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(Codec.STRING.fieldOf("id").forGetter(singularity -> singularity.id), Codec.INT.listOf().fieldOf("color").forGetter(singularity -> List.of(singularity.color, singularity.layerColor))).apply(instance, (id, color) -> new Singularity(id, color.get(0), color.get(1))));
+	public static final MapCodec<Singularity> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(Codec.STRING.fieldOf("id").forGetter(singularity -> singularity.id), Codec.INT.listOf(2, 2).fieldOf("color").forGetter(singularity -> List.of(singularity.color, singularity.layerColor))).apply(instance, (id, color) -> new Singularity(id, color.get(0), color.get(1))));
 	public static final StreamCodec<RegistryFriendlyByteBuf, Singularity> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, singularity -> singularity.id, ByteBufCodecs.INT, singularity -> singularity.color, ByteBufCodecs.INT, singularity -> singularity.layerColor, Singularity::new);
 
 

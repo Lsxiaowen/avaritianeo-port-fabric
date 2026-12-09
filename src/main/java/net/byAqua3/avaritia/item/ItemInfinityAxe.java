@@ -10,8 +10,6 @@ import net.byAqua3.avaritia.loader.AvaritiaToolMaterials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -43,8 +41,13 @@ public class ItemInfinityAxe extends AxeItem {
 	}
 
 	@Override
+	public float getDestroySpeed(ItemStack stack, BlockState state) {
+		return super.getDestroySpeed(stack, state) * 5.0F;
+	}
+
+	@Override
 	public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity livingEntity) {
-		if (livingEntity instanceof Player player && !player.isShiftKeyDown()) {
+		if (!level.isClientSide() && livingEntity instanceof Player player && !player.isShiftKeyDown()) {
 			if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
 				BlockSwappers.add(new BlockSwapper(level, !player.isCreative(), pos, 0, new ArrayList<>()));
 			}
@@ -57,36 +60,44 @@ public class ItemInfinityAxe extends AxeItem {
 		ItemStack stack = player.getItemInHand(hand);
 		BlockPos blockPos = player.blockPosition();
 		if (player.isShiftKeyDown()) {
-			List<ItemStack> drops = new ArrayList<>();
+			if (!level.isClientSide()) {
+				List<ItemStack> drops = new ArrayList<>();
 
-			for (int x = -7; x <= 8; x++) {
-				for (int y = -7; y <= 8; y++) {
-					for (int z = -7; z <= 8; z++) {
-						BlockPos rangePos = new BlockPos(Mth.floor(blockPos.getX() + x), Mth.floor(blockPos.getY() + y), Mth.floor(blockPos.getZ() + z));
-						BlockState rangeState = level.getBlockState(rangePos);
-						if (rangeState.isAir()) {
-							continue;
-						}
-						if (rangeState.is(Blocks.GRASS_BLOCK)) {
-							level.setBlockAndUpdate(rangePos, Blocks.DIRT.defaultBlockState());
-						} else if (rangeState.is(AvaritiaBlockTags.INFINITY_AXE)) {
-							if (!level.isClientSide() && !player.isCreative()) {
-								List<ItemStack> blockDrops = Block.getDrops(rangeState, (ServerLevel) level, blockPos, null);
-								if (!blockDrops.isEmpty()) {
-									drops.addAll(blockDrops);
-								} else {
-									drops.add(new ItemStack(rangeState.getBlock()));
-								}
+				for (int x = -7; x <= 8; x++) {
+					for (int y = -7; y <= 8; y++) {
+						for (int z = -7; z <= 8; z++) {
+							BlockPos rangePos = new BlockPos(Mth.floor(blockPos.getX() + x), Mth.floor(blockPos.getY() + y), Mth.floor(blockPos.getZ() + z));
+							BlockState rangeState = level.getBlockState(rangePos);
+							if (rangeState.isAir()) {
+								continue;
 							}
-							level.destroyBlock(rangePos, false);
+							if (rangeState.is(Blocks.GRASS_BLOCK)) {
+								level.setBlockAndUpdate(rangePos, Blocks.DIRT.defaultBlockState());
+							} else if (rangeState.is(AvaritiaBlockTags.INFINITY_AXE)) {
+								if (!player.isCreative()) {
+									List<ItemStack> blockDrops = Block.getDrops(rangeState, (ServerLevel) level, rangePos, null, player, stack);
+									if (!blockDrops.isEmpty()) {
+										drops.addAll(blockDrops);
+									} else {
+										ItemStack fallback = new ItemStack(rangeState.getBlock());
+										if (!fallback.isEmpty()) {
+											drops.add(fallback);
+										}
+									}
+								}
+								level.destroyBlock(rangePos, false);
+							}
 						}
 					}
 				}
-			}
-			if (!level.isClientSide() && !drops.isEmpty()) {
-				ItemEntity itemEntity = new ItemEntity(level, blockPos.getX(), blockPos.getY(), blockPos.getZ(), ItemMatterCluster.makeCluster(drops));
-				itemEntity.setDefaultPickUpDelay();
-				level.addFreshEntity(itemEntity);
+				if (!drops.isEmpty()) {
+					ItemStack cluster = ItemMatterCluster.makeCluster(drops);
+					if (!cluster.isEmpty()) {
+						ItemEntity itemEntity = new ItemEntity(level, blockPos.getX(), blockPos.getY(), blockPos.getZ(), cluster);
+						itemEntity.setDefaultPickUpDelay();
+						level.addFreshEntity(itemEntity);
+					}
+				}
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -110,13 +121,13 @@ public class ItemInfinityAxe extends AxeItem {
 		}
 
 		public void tick() {
-			if (this.breakCount > 30) {
+			if (this.breakCount > 30 || this.level.isClientSide()) {
 				return;
 			}
 			BlockState blockState = this.level.getBlockState(this.breakPos);
 			boolean isWood = blockState.is(BlockTags.LOGS) || blockState.is(BlockTags.LEAVES);
 			if (this.breakCount == 0 || (!blockState.isAir() && isWood)) {
-				if (!blockState.isAir() && !this.level.isClientSide()) {
+				if (!blockState.isAir()) {
 					List<ItemStack> blockDrops = Block.getDrops(blockState, (ServerLevel) this.level, this.breakPos, null);
 
 					this.level.setBlockAndUpdate(this.breakPos, Blocks.AIR.defaultBlockState());
@@ -124,9 +135,11 @@ public class ItemInfinityAxe extends AxeItem {
 
 					if (this.canDrop && !blockDrops.isEmpty()) {
 						for (ItemStack itemStack : blockDrops) {
-							ItemEntity itemEntity = new ItemEntity(this.level, this.breakPos.getX(), this.breakPos.getY(), this.breakPos.getZ(), itemStack);
-							itemEntity.setDefaultPickUpDelay();
-							this.level.addFreshEntity(itemEntity);
+							if (!itemStack.isEmpty()) {
+								ItemEntity itemEntity = new ItemEntity(this.level, this.breakPos.getX(), this.breakPos.getY(), this.breakPos.getZ(), itemStack);
+								itemEntity.setDefaultPickUpDelay();
+								this.level.addFreshEntity(itemEntity);
+							}
 						}
 					}
 				}

@@ -1,8 +1,8 @@
 package net.byAqua3.avaritia.tile;
 
-import java.util.List;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.byAqua3.avaritia.Avaritia;
 import net.byAqua3.avaritia.component.ClusterContainerContents;
 import net.byAqua3.avaritia.inventory.MenuInfinityChest;
 import net.byAqua3.avaritia.loader.AvaritiaBlocks;
@@ -12,24 +12,43 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.StackedItemContents;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestLidController;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-public class TileInfinityChest extends BlockEntity implements LidBlockEntity {
+public class TileInfinityChest extends BlockEntity implements LidBlockEntity, Container {
+
+	public static final int SLOT_COUNT = 300;
+
+	public static final Codec<ItemStack> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(instance -> instance.group(
+			Item.CODEC.fieldOf("id").forGetter(ItemStack::typeHolder),
+			ExtraCodecs.intRange(1, Integer.MAX_VALUE).optionalFieldOf("count", 1).forGetter(ItemStack::getCount),
+			DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(ItemStack::getComponentsPatch))
+			.apply(instance, ItemStack::new)));
+
+	private record SlottedItem(int slot, ItemStack stack) {
+		private static final Codec<SlottedItem> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Codec.intRange(0, SLOT_COUNT - 1).fieldOf("slot").forGetter(SlottedItem::slot),
+				TileInfinityChest.CODEC.fieldOf("item").forGetter(SlottedItem::stack))
+				.apply(instance, SlottedItem::new));
+	}
 
 	private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
 		@Override
@@ -58,7 +77,7 @@ public class TileInfinityChest extends BlockEntity implements LidBlockEntity {
 
 	private final ChestLidController chestLidController = new ChestLidController();
 
-	public final SimpleContainer chest = new SimpleContainer(300) {
+	public final SimpleContainer chest = new SimpleContainer(SLOT_COUNT) {
 		@Override
 		public void setChanged() {
 			TileInfinityChest.this.setChanged();
@@ -136,20 +155,37 @@ public class TileInfinityChest extends BlockEntity implements LidBlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		ContainerHelper.loadAllItems(input, this.chest.getItems());
+		this.chest.getItems().clear();
+		var infinityItems = input.list("InfinityItems", SlottedItem.CODEC);
+		if (infinityItems.isPresent()) {
+			for (SlottedItem entry : infinityItems.get()) {
+				if (entry.slot() >= 0 && entry.slot() < SLOT_COUNT) {
+					this.chest.getItems().set(entry.slot(), entry.stack());
+				}
+			}
+		} else {
+			ContainerHelper.loadAllItems(input, this.chest.getItems());
+		}
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
-		ContainerHelper.saveAllItems(output, this.chest.getItems());
+		ValueOutput.TypedOutputList<SlottedItem> list = output.list("InfinityItems", SlottedItem.CODEC);
+		NonNullList<ItemStack> items = this.chest.getItems();
+		for (int i = 0; i < items.size(); i++) {
+			ItemStack stack = items.get(i);
+			if (!stack.isEmpty()) {
+				list.add(new SlottedItem(i, stack));
+			}
+		}
 	}
 
 	@Override
 	protected void applyImplicitComponents(DataComponentGetter components) {
 		super.applyImplicitComponents(components);
 
-		NonNullList<ItemStack> itemStacks = NonNullList.withSize(300, ItemStack.EMPTY);
+		NonNullList<ItemStack> itemStacks = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
 		ClusterContainerContents contents = components.getOrDefault(AvaritiaDataComponents.CLUSTER_CONTAINER, ClusterContainerContents.EMPTY);
 		contents.copyInto(itemStacks);
 
@@ -162,5 +198,66 @@ public class TileInfinityChest extends BlockEntity implements LidBlockEntity {
 	protected void collectImplicitComponents(DataComponentMap.Builder builder) {
 		super.collectImplicitComponents(builder);
 		builder.set(AvaritiaDataComponents.CLUSTER_CONTAINER, ClusterContainerContents.fromItems(this.chest.getItems()));
+	}
+
+	@Override
+	public int getContainerSize() {
+		return this.chest.getContainerSize();
+	}
+
+	@Override
+	public boolean isEmpty() {
+		return this.chest.isEmpty();
+	}
+
+	@Override
+	public ItemStack getItem(int slot) {
+		return this.chest.getItem(slot);
+	}
+
+	@Override
+	public ItemStack removeItem(int slot, int amount) {
+		return this.chest.removeItem(slot, amount);
+	}
+
+	@Override
+	public ItemStack removeItemNoUpdate(int slot) {
+		return this.chest.removeItemNoUpdate(slot);
+	}
+
+	@Override
+	public void setItem(int slot, ItemStack stack) {
+		this.chest.setItem(slot, stack);
+	}
+
+	@Override
+	public int getMaxStackSize() {
+		return this.chest.getMaxStackSize();
+	}
+
+	@Override
+	public int getMaxStackSize(ItemStack stack) {
+		return this.chest.getMaxStackSize(stack);
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return Container.stillValidBlockEntity(this, player);
+	}
+
+	@Override
+	public void clearContent() {
+		this.chest.clearContent();
+		this.setChanged();
+	}
+
+	@Override
+	public void startOpen(ContainerUser user) {
+		this.chest.startOpen(user);
+	}
+
+	@Override
+	public void stopOpen(ContainerUser user) {
+		this.chest.stopOpen(user);
 	}
 }

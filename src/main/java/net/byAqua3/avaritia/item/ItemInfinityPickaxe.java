@@ -4,31 +4,55 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.byAqua3.avaritia.loader.AvaritiaDataComponents;
-import net.byAqua3.avaritia.loader.AvaritiaToolMaterials;
 import net.byAqua3.avaritia.util.ItemUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.phys.Vec3;
 
 public class ItemInfinityPickaxe extends Item {
 
 	public ItemInfinityPickaxe(Item.Properties properties) {
 		super(properties.component(AvaritiaDataComponents.HAMMER, false));
+	}
+
+	private static void ensureFortune(ItemStack stack, Level level) {
+		if (level.isClientSide()) {
+			return;
+		}
+		var fortune = level.registryAccess().getOrThrow(Enchantments.FORTUNE);
+		if (EnchantmentHelper.getItemEnchantmentLevel(fortune, stack) < 10) {
+			stack.enchant(fortune, 10);
+		}
+	}
+
+	@Override
+	public void onCraftedBy(ItemStack stack, Player player) {
+		super.onCraftedBy(stack, player);
+		ensureFortune(stack, player.level());
+	}
+
+	@Override
+	public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
+		super.inventoryTick(stack, level, entity, slot);
+		ensureFortune(stack, level);
 	}
 
 	@Override
@@ -61,12 +85,15 @@ public class ItemInfinityPickaxe extends Item {
 						if (rangeState.isAir()) {
 							continue;
 						}
-						if (!level.isClientSide() && !player.isCreative()) {
+						if (!player.isCreative()) {
 							List<ItemStack> blockDrops = Block.getDrops(rangeState, (ServerLevel) level, rangePos, null, player, stack);
 							if (!blockDrops.isEmpty()) {
 								drops.addAll(blockDrops);
 							} else {
-								drops.add(new ItemStack(rangeState.getBlock()));
+								ItemStack fallback = new ItemStack(rangeState.getBlock());
+								if (!fallback.isEmpty()) {
+									drops.add(fallback);
+								}
 							}
 						}
 						if (!(rangeState.getBlock() instanceof BaseFireBlock)) {
@@ -77,10 +104,13 @@ public class ItemInfinityPickaxe extends Item {
 					}
 				}
 			}
-			if (!level.isClientSide() && !drops.isEmpty()) {
-				ItemEntity itemEntity = new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), ItemMatterCluster.makeCluster(drops));
-				itemEntity.setDefaultPickUpDelay();
-				level.addFreshEntity(itemEntity);
+			if (!drops.isEmpty()) {
+				ItemStack cluster = ItemMatterCluster.makeCluster(drops);
+				if (!cluster.isEmpty()) {
+					ItemEntity itemEntity = new ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), cluster);
+					itemEntity.setDefaultPickUpDelay();
+					level.addFreshEntity(itemEntity);
+				}
 			}
 		}
 		return true;
@@ -106,4 +136,3 @@ public class ItemInfinityPickaxe extends Item {
 		return InteractionResult.PASS;
 	}
 }
-

@@ -99,7 +99,8 @@ void main (void)
 
         int position = ((1777541 * tu) + (7649689 * tv) + (361273 * (i+31)) + 1723609 ) ^ 50943779;
         int symbol = int(mod(position, cosmicoutof));
-        int rotation = int(mod(pow(float(tu),float(tv)) + tu + 3 + tv*i, 8));
+        float powerTerm = (tu == 0) ? (tv == 0 ? 1.0 : 0.0) : pow(float(tu), float(tv));
+        int rotation = int(mod(powerTerm + tu + 3 + tv*i, 8));
         bool flip = false;
         if (rotation >= 4) {
             rotation -= 4;
